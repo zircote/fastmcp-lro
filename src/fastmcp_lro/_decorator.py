@@ -20,6 +20,7 @@ def lro_offload(
     header_type: str | None = None,
     enabled: bool | None = None,
     env_prefix: str = "MCP_LRO",
+    extra_header: dict[str, Any] | None = None,
 ) -> Callable:
     """Decorator that wraps an MCP tool's return value with LRO.
 
@@ -43,6 +44,8 @@ def lro_offload(
         Override the default JSONL header type.
     env_prefix:
         Prefix for environment variable overrides.
+    extra_header:
+        Additional fields to merge into every JSONL header dict.
 
     Example
     -------
@@ -86,6 +89,7 @@ def lro_offload(
                 sections=sections,
                 inline_keys=inline_keys,
                 session_id=sid,
+                extra_header=extra_header,
             )
 
         @functools.wraps(fn)
@@ -99,6 +103,7 @@ def lro_offload(
                 sections=sections,
                 inline_keys=inline_keys,
                 session_id=sid,
+                extra_header=extra_header,
             )
 
         if asyncio.iscoroutinefunction(fn):

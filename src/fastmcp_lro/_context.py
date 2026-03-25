@@ -35,6 +35,7 @@ class LROContext:
         header_type: str | None = None,
         enabled: bool | None = None,
         env_prefix: str = "MCP_LRO",
+        extra_header: dict[str, Any] | None = None,
     ) -> None:
         kwargs: dict[str, Any] = {"env_prefix": env_prefix}
         if threshold is not None:
@@ -50,6 +51,7 @@ class LROContext:
         self._sections = sections
         self._inline_keys = inline_keys
         self._session_id = session_id
+        self._extra_header = extra_header
         self._data: dict[str, Any] | None = None
         self._result: dict[str, Any] | None = None
 
@@ -72,6 +74,7 @@ class LROContext:
             sections=self._sections,
             inline_keys=self._inline_keys,
             session_id=self._session_id,
+            extra_header=self._extra_header,
         )
 
     def __enter__(self) -> LROContext:

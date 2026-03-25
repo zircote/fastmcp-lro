@@ -8,6 +8,7 @@ import os
 import re
 import tempfile
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,16 @@ DEFAULT_TTL_SECONDS = 3600
 DEFAULT_OUTPUT_DIR_NAME = "mcp-lro"
 
 _UNSAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]")
+
+
+@dataclass(frozen=True)
+class OffloadedResult:
+    """Tracks metadata for a single offloaded JSONL file."""
+
+    path: Path
+    header: dict[str, Any]
+    ttl_seconds: int
+    created_at: datetime
 
 
 def _sanitize_filename_part(value: str) -> str:
@@ -73,6 +84,12 @@ class LROOffloader:
         self._base_enabled = enabled
         self._ttl_seconds = ttl_seconds
         self._resolved_output_dir: Path | None = None
+        self._last_offload_results: list[OffloadedResult] = []
+
+    @property
+    def last_offload_results(self) -> list[OffloadedResult]:
+        """Results from the most recent ``offload_if_needed`` call."""
+        return list(self._last_offload_results)
 
     @property
     def enabled(self) -> bool:
@@ -145,6 +162,7 @@ class LROOffloader:
         sections: list[OffloadSection],
         inline_keys: list[str] | None = None,
         session_id: str | None = None,
+        extra_header: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Offload sections of ``data`` to JSONL if the total size exceeds threshold.
 
@@ -162,6 +180,11 @@ class LROOffloader:
         session_id:
             Optional identifier embedded in filenames and headers.
             Defaults to ``"unknown"``.
+        extra_header:
+            Additional fields to merge into every JSONL header dict.
+            Merged after standard fields and section-level extra_header,
+            so caller fields take precedence over section defaults but
+            cannot override standard fields (type, content, etc.).
 
         Returns
         -------
@@ -171,6 +194,8 @@ class LROOffloader:
             ``files``, ``schemas``, ``jq_recipes``, ``guidance``, and
             ``summary`` fields plus any inline keys.
         """
+        self._last_offload_results = []
+
         if not self.enabled:
             return data
 
@@ -195,8 +220,9 @@ class LROOffloader:
 
         files: dict[str, str] = {}
         schemas: dict[str, dict[str, Any]] = {}
-        all_recipes: dict[str, str] = {}
+        all_recipes: dict[str, dict[str, str]] = {}
         summary: dict[str, Any] = {}
+        offload_results: list[OffloadedResult] = []
 
         for section in sections:
             items = data.get(section.key)
@@ -223,7 +249,7 @@ class LROOffloader:
 
             header_type = section.header_type or self._header_type
             lines = self._items_to_lines(items, section)
-            header = {
+            header: dict[str, Any] = {
                 "type": header_type,
                 "content": section.key,
                 "session_id": safe_session,
@@ -231,6 +257,19 @@ class LROOffloader:
                 "estimated_tokens": size // 4,
                 "created_at": now.isoformat(),
             }
+
+            # Merge section-level extra_header (cannot override standard fields)
+            standard_keys = set(header.keys())
+            if section.extra_header:
+                for k, v in section.extra_header.items():
+                    if k not in standard_keys:
+                        header[k] = v
+
+            # Merge call-level extra_header (cannot override standard fields)
+            if extra_header:
+                for k, v in extra_header.items():
+                    if k not in standard_keys:
+                        header[k] = v
 
             try:
                 with open(resolved_path, "w", encoding="utf-8") as f:
@@ -252,21 +291,37 @@ class LROOffloader:
 
             files[section.key] = str(resolved_path)
 
+            # Track offloaded result
+            offload_results.append(
+                OffloadedResult(
+                    path=resolved_path,
+                    header=header,
+                    ttl_seconds=self._ttl_seconds,
+                    created_at=now,
+                )
+            )
+
             # Schema
             schemas[section.key] = {
                 "description": section.schema_description,
                 "line_schema": section.schema,
             }
 
-            # jq recipes
+            # jq recipes — serialize as {name: {description, command}}
             file_placeholder = "{" + section.key + "_file}"
             section_recipes = section.get_jq_recipes(file_placeholder)
-            all_recipes.update(section_recipes)
+            for name, recipe in section_recipes.items():
+                all_recipes[name] = {
+                    "description": recipe.description,
+                    "command": recipe.command,
+                }
 
             # Summary
             summarizer = section.get_summarize()
             section_summary = summarizer(section.key, items)
             summary[section.key] = section_summary
+
+        self._last_offload_results = offload_results
 
         # Build result
         result: dict[str, Any] = {"offloaded": True}
@@ -398,9 +453,7 @@ class LROOffloader:
         lines.append("| `summary` | Compact inline metrics per section |")
         lines.append("| `files` | Dict mapping section name → absolute JSONL file path |")
         lines.append("| `schemas` | Dict mapping section name → JSON schema for each data line |")
-        lines.append(
-            "| `jq_recipes` | Dict mapping recipe name → ready-to-use extraction command |"
-        )
+        lines.append("| `jq_recipes` | Dict mapping recipe name → {description, command} object |")
         lines.append("| `guidance` | Human-readable usage instructions |")
         lines.append("")
 
@@ -451,8 +504,9 @@ class LROOffloader:
                         "Extraction recipes (replace placeholder with actual path from `files`):"
                     )
                     lines.append("")
-                    for name, cmd in section_recipes.items():
-                        lines.append(f"- **{name}**: `{cmd}`")
+                    for name, recipe in section_recipes.items():
+                        lines.append(f"- **{name}**: {recipe.description}")
+                        lines.append(f"  `{recipe.command}`")
                     lines.append("")
 
         # Tool-specific extraction guidance

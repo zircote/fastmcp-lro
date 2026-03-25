@@ -24,14 +24,16 @@ Usage:
 
 from fastmcp_lro._context import LROContext
 from fastmcp_lro._decorator import lro_offload
-from fastmcp_lro._offloader import LROOffloader
-from fastmcp_lro._section import OffloadSection
+from fastmcp_lro._offloader import LROOffloader, OffloadedResult
+from fastmcp_lro._section import JqRecipe, OffloadSection
 
 __all__ = [
+    "JqRecipe",
+    "LROContext",
     "LROOffloader",
     "OffloadSection",
+    "OffloadedResult",
     "lro_offload",
-    "LROContext",
 ]
 
 __version__ = "0.1.0"
