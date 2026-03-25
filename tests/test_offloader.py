@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 import pytest
 
-from fastmcp_lro import LROOffloader, OffloadSection
+from fastmcp_lro import LROOffloader, OffloadedResult, OffloadSection
+from fastmcp_lro._section import JqRecipe
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -393,25 +394,45 @@ class TestSchemasRecipesGuidance:
         assert "line_schema" in schema
         assert schema["line_schema"]["item_id"] == "string"
 
-    def test_auto_generated_recipes(
+    def test_auto_generated_recipes_structured(
         self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
     ):
+        """Auto-generated recipes are serialized as {description, command} dicts."""
         result = offloader.offload_if_needed(big_data, sections=[results_section])
         recipes = result["jq_recipes"]
         assert "list_all_results" in recipes
         assert "count_results" in recipes
-        assert "{results_file}" in recipes["list_all_results"]
+        # Structured format
+        recipe = recipes["list_all_results"]
+        assert "description" in recipe
+        assert "command" in recipe
+        assert "{results_file}" in recipe["command"]
 
-    def test_custom_recipes(self, tmp_output: Path, big_data: dict):
+    def test_auto_generated_recipes_count(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        """Auto-generated recipes should produce 10 recipes."""
+        result = offloader.offload_if_needed(big_data, sections=[results_section])
+        recipes = result["jq_recipes"]
+        assert len(recipes) == 10
+
+    def test_custom_recipes_structured(self, tmp_output: Path, big_data: dict):
         section = OffloadSection(
             key="results",
             filename_prefix="test",
             schema={},
-            jq_recipes={"failing": "tail -n +2 {file} | jq 'select(.score == 0)'"},
+            jq_recipes={
+                "failing": JqRecipe(
+                    description="Find failing items",
+                    command="tail -n +2 {file} | jq 'select(.score == 0)'",
+                ),
+            },
         )
         offloader = LROOffloader(threshold=100, output_dir=tmp_output)
         result = offloader.offload_if_needed(big_data, sections=[section])
-        assert result["jq_recipes"]["failing"] == "tail -n +2 {file} | jq 'select(.score == 0)'"
+        recipe = result["jq_recipes"]["failing"]
+        assert recipe["description"] == "Find failing items"
+        assert recipe["command"] == "tail -n +2 {file} | jq 'select(.score == 0)'"
 
     def test_guidance_field_present(
         self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
@@ -591,3 +612,151 @@ class TestEstimateSize:
         data = list(range(1000))
         size = LROOffloader.estimate_size(data)
         assert size > 3000
+
+
+# ── OffloadedResult tracking (#10) ───────────────────────────────────────────
+
+
+class TestOffloadedResult:
+    def test_offloaded_result_frozen(self):
+        r = OffloadedResult(
+            path=Path("/tmp/test.jsonl"),
+            header={"type": "mcp_lro"},
+            ttl_seconds=3600,
+            created_at=datetime.now(timezone.utc),
+        )
+        with pytest.raises(AttributeError):
+            r.path = Path("/other")
+
+    def test_last_offload_results_empty_initially(self, tmp_output: Path):
+        offloader = LROOffloader(threshold=100, output_dir=tmp_output)
+        assert offloader.last_offload_results == []
+
+    def test_last_offload_results_populated(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        offloader.offload_if_needed(big_data, sections=[results_section])
+        results = offloader.last_offload_results
+        assert len(results) == 1
+        r = results[0]
+        assert isinstance(r, OffloadedResult)
+        assert r.path.exists()
+        assert r.header["type"] == "mcp_lro"
+        assert r.header["content"] == "results"
+        assert r.ttl_seconds == 3600
+        assert isinstance(r.created_at, datetime)
+
+    def test_last_offload_results_multiple_sections(self, tmp_output: Path):
+        data = {
+            "scores": [{"id": f"s{i}"} for i in range(15)],
+            "rubrics": [{"id": f"r{i}"} for i in range(10)],
+        }
+        sections = [
+            OffloadSection(key="scores", filename_prefix="scores", schema={}),
+            OffloadSection(key="rubrics", filename_prefix="rubrics", schema={}),
+        ]
+        offloader = LROOffloader(threshold=10, output_dir=tmp_output)
+        offloader.offload_if_needed(data, sections=sections)
+        results = offloader.last_offload_results
+        assert len(results) == 2
+        keys = {r.header["content"] for r in results}
+        assert keys == {"scores", "rubrics"}
+
+    def test_last_offload_results_cleared_on_under_threshold(
+        self, tmp_output: Path, big_data: dict, results_section: OffloadSection
+    ):
+        offloader = LROOffloader(threshold=100, output_dir=tmp_output)
+        offloader.offload_if_needed(big_data, sections=[results_section])
+        assert len(offloader.last_offload_results) == 1
+        # Under threshold call clears results
+        offloader.offload_if_needed({"results": [{"id": "a"}]}, sections=[results_section])
+        assert offloader.last_offload_results == []
+
+    def test_last_offload_results_is_copy(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        """Returned list should be a copy, not the internal list."""
+        offloader.offload_if_needed(big_data, sections=[results_section])
+        results1 = offloader.last_offload_results
+        results2 = offloader.last_offload_results
+        assert results1 == results2
+        assert results1 is not results2
+
+
+# ── extra_header (#11) ───────────────────────────────────────────────────────
+
+
+class TestExtraHeader:
+    def test_extra_header_in_jsonl(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        result = offloader.offload_if_needed(
+            big_data,
+            sections=[results_section],
+            extra_header={"tool_name": "test-tool", "version": "1.0"},
+        )
+        filepath = result["files"]["results"]
+        with open(filepath) as f:
+            header = json.loads(f.readline())
+        assert header["tool_name"] == "test-tool"
+        assert header["version"] == "1.0"
+
+    def test_extra_header_cannot_override_standard(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        """extra_header should not be able to override standard fields."""
+        result = offloader.offload_if_needed(
+            big_data,
+            sections=[results_section],
+            extra_header={"type": "hacked", "content": "evil"},
+        )
+        filepath = result["files"]["results"]
+        with open(filepath) as f:
+            header = json.loads(f.readline())
+        assert header["type"] == "mcp_lro"
+        assert header["content"] == "results"
+
+    def test_section_extra_header(self, tmp_output: Path, big_data: dict):
+        section = OffloadSection(
+            key="results",
+            filename_prefix="test",
+            schema={},
+            extra_header={"section_tag": "from-section"},
+        )
+        offloader = LROOffloader(threshold=100, output_dir=tmp_output)
+        result = offloader.offload_if_needed(big_data, sections=[section])
+        filepath = result["files"]["results"]
+        with open(filepath) as f:
+            header = json.loads(f.readline())
+        assert header["section_tag"] == "from-section"
+
+    def test_call_extra_header_overrides_section(self, tmp_output: Path, big_data: dict):
+        """Call-level extra_header takes precedence over section-level for same key."""
+        section = OffloadSection(
+            key="results",
+            filename_prefix="test",
+            schema={},
+            extra_header={"tag": "section-value", "section_only": "yes"},
+        )
+        offloader = LROOffloader(threshold=100, output_dir=tmp_output)
+        result = offloader.offload_if_needed(
+            big_data,
+            sections=[section],
+            extra_header={"tag": "call-value"},
+        )
+        filepath = result["files"]["results"]
+        with open(filepath) as f:
+            header = json.loads(f.readline())
+        assert header["tag"] == "call-value"
+        assert header["section_only"] == "yes"
+
+    def test_no_extra_header(
+        self, offloader: LROOffloader, big_data: dict, results_section: OffloadSection
+    ):
+        """Without extra_header, standard header fields only."""
+        result = offloader.offload_if_needed(big_data, sections=[results_section])
+        filepath = result["files"]["results"]
+        with open(filepath) as f:
+            header = json.loads(f.readline())
+        expected_keys = {"type", "content", "session_id", "count", "estimated_tokens", "created_at"}
+        assert set(header.keys()) == expected_keys

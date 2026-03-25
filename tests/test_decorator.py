@@ -215,3 +215,62 @@ class TestDecoratorForwarding:
         result = my_tool()
         assert "offloaded" not in result
         assert result == _big_result()
+
+
+# ── extra_header forwarding (#11) ────────────────────────────────────────────
+
+
+class TestDecoratorExtraHeader:
+    def test_extra_header_forwarded_sync(self, tmp_output: Path, section: OffloadSection):
+        @lro_offload(
+            sections=[section],
+            threshold=100,
+            output_dir=str(tmp_output),
+            extra_header={"tool": "decorator-test"},
+        )
+        def my_tool() -> dict:
+            return _big_result()
+
+        import json
+
+        result = my_tool()
+        assert result["offloaded"] is True
+        with open(result["files"]["items"]) as f:
+            header = json.loads(f.readline())
+        assert header["tool"] == "decorator-test"
+
+    @pytest.mark.asyncio
+    async def test_extra_header_forwarded_async(self, tmp_output: Path, section: OffloadSection):
+        @lro_offload(
+            sections=[section],
+            threshold=100,
+            output_dir=str(tmp_output),
+            extra_header={"tool": "async-test"},
+        )
+        async def my_tool() -> dict:
+            return _big_result()
+
+        import json
+
+        result = await my_tool()
+        assert result["offloaded"] is True
+        with open(result["files"]["items"]) as f:
+            header = json.loads(f.readline())
+        assert header["tool"] == "async-test"
+
+    def test_no_extra_header(self, tmp_output: Path, section: OffloadSection):
+        @lro_offload(
+            sections=[section],
+            threshold=100,
+            output_dir=str(tmp_output),
+        )
+        def my_tool() -> dict:
+            return _big_result()
+
+        import json
+
+        result = my_tool()
+        with open(result["files"]["items"]) as f:
+            header = json.loads(f.readline())
+        # Only standard keys
+        assert "tool" not in header

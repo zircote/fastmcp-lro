@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastmcp_lro import LROOffloader, OffloadSection
+from fastmcp_lro._section import JqRecipe
 
 
 def _sections() -> list[OffloadSection]:
@@ -124,12 +125,16 @@ class TestServerInstructions:
             filename_prefix="items",
             schema={"id": "string"},
             jq_recipes={
-                "failing": "tail -n +2 {file} | jq 'select(.score == 0)'",
+                "failing": JqRecipe(
+                    description="Find failing items",
+                    command="tail -n +2 {file} | jq 'select(.score == 0)'",
+                ),
             },
         )
         offloader = LROOffloader()
         text = offloader.server_instructions([section])
         assert "**failing**" in text
+        assert "Find failing items" in text
         assert "select(.score == 0)" in text
 
     def test_empty_sections(self):
@@ -151,6 +156,12 @@ class TestServerInstructions:
         text = offloader.server_instructions(_sections())
         for field in ("offloaded", "summary", "files", "schemas", "jq_recipes", "guidance"):
             assert f"`{field}`" in text
+
+    def test_recipe_format_documented(self):
+        """Instructions should mention the structured recipe format."""
+        offloader = LROOffloader()
+        text = offloader.server_instructions(_sections())
+        assert "{description, command}" in text
 
 
 class TestInstructionsIntegration:

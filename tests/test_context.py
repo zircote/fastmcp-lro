@@ -147,3 +147,30 @@ class TestContextOptions:
         ) as ctx:
             ctx.set_data(_big_data())
         assert ctx.result == _big_data()
+
+    def test_extra_header_forwarded(self, tmp_output: Path, section: OffloadSection):
+        import json
+
+        with LROContext(
+            sections=[section],
+            threshold=100,
+            output_dir=str(tmp_output),
+            extra_header={"tool": "context-test"},
+        ) as ctx:
+            ctx.set_data(_big_data())
+        with open(ctx.result["files"]["results"]) as f:
+            header = json.loads(f.readline())
+        assert header["tool"] == "context-test"
+
+    def test_extra_header_none(self, tmp_output: Path, section: OffloadSection):
+        import json
+
+        with LROContext(
+            sections=[section],
+            threshold=100,
+            output_dir=str(tmp_output),
+        ) as ctx:
+            ctx.set_data(_big_data())
+        with open(ctx.result["files"]["results"]) as f:
+            header = json.loads(f.readline())
+        assert "tool" not in header
