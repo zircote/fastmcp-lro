@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0e0a1a"/>
+      <stop offset="100%" style="stop-color:#181030"/>
+    </linearGradient>
+    <linearGradient id="wave1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4cc9f0"/>
+      <stop offset="50%" style="stop-color:#2d00f7"/>
+      <stop offset="100%" style="stop-color:#f72585"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4cc9f0;stop-opacity:0.2"/>
+      <stop offset="100%" style="stop-color:#2d00f7;stop-opacity:0.2"/>
+    </linearGradient>
+    <linearGradient id="wave3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#2d00f7;stop-opacity:0.12"/>
+      <stop offset="100%" style="stop-color:#f72585;stop-opacity:0.12"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="640" fill="url(#bg)"/>
+
+  <!-- Watercolor-inspired wave layers (top) -->
+  <path d="M 0 80 Q 200 40 400 90 Q 600 140 800 70 Q 1000 10 1280 60 L 1280 0 L 0 0 Z" fill="url(#wave3)"/>
+  <path d="M 0 60 Q 160 100 360 50 Q 560 0 760 70 Q 960 130 1280 40 L 1280 0 L 0 0 Z" fill="url(#wave2)" opacity="0.5"/>
+
+  <!-- Watercolor-inspired wave layers (bottom) -->
+  <path d="M 0 580 Q 200 620 400 570 Q 600 520 800 590 Q 1000 640 1280 600 L 1280 640 L 0 640 Z" fill="url(#wave3)"/>
+  <path d="M 0 600 Q 240 550 480 610 Q 720 660 960 580 Q 1100 540 1280 590 L 1280 640 L 0 640 Z" fill="url(#wave2)" opacity="0.5"/>
+
+  <!-- Flowing JSONL data lines (left side) -->
+  <g opacity="0.15">
+    <rect x="100" y="220" width="180" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="80" y="236" width="150" height="4" rx="2" fill="#2d00f7"/>
+    <rect x="110" y="252" width="130" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="90" y="268" width="160" height="4" rx="2" fill="#2d00f7"/>
+    <rect x="105" y="284" width="140" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="85" y="300" width="170" height="4" rx="2" fill="#2d00f7"/>
+    <rect x="95" y="316" width="120" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="100" y="332" width="155" height="4" rx="2" fill="#2d00f7"/>
+    <rect x="80" y="348" width="145" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="110" y="364" width="130" height="4" rx="2" fill="#2d00f7"/>
+    <rect x="90" y="380" width="165" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="100" y="396" width="140" height="4" rx="2" fill="#2d00f7"/>
+  </g>
+
+  <!-- Arrow: converging flow -->
+  <g opacity="0.25">
+    <path d="M 310 290 C 350 290, 360 300, 380 310" stroke="#4cc9f0" stroke-width="2" fill="none"/>
+    <path d="M 310 310 L 380 310" stroke="#4cc9f0" stroke-width="2" fill="none"/>
+    <path d="M 310 330 C 350 330, 360 320, 380 310" stroke="#4cc9f0" stroke-width="2" fill="none"/>
+    <path d="M 378 304 L 388 310 L 378 316" stroke="#4cc9f0" stroke-width="2.5" fill="none"/>
+  </g>
+
+  <!-- Compact descriptor -->
+  <g opacity="0.2">
+    <rect x="400" y="290" width="60" height="40" rx="5" fill="#4cc9f0"/>
+    <rect x="410" y="300" width="40" height="3" rx="1.5" fill="#2d00f7"/>
+    <rect x="410" y="308" width="32" height="3" rx="1.5" fill="#2d00f7"/>
+    <rect x="410" y="316" width="38" height="3" rx="1.5" fill="#2d00f7"/>
+  </g>
+
+  <!-- Title -->
+  <text x="640" y="270" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="60" font-weight="700" fill="#e8e0ff" letter-spacing="-1.5">fastmcp-lro</text>
+
+  <!-- Accent bar under title -->
+  <rect x="520" y="286" width="240" height="3" rx="1.5" fill="url(#wave1)" opacity="0.5"/>
+
+  <!-- Subtitle -->
+  <text x="640" y="330" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" font-weight="400" fill="#a5b4fc">Large Result Offloading for MCP Servers</text>
+
+  <!-- Tagline -->
+  <text x="640" y="370" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="400" fill="#7a6eb0">Demand-driven context management for tool-augmented language models</text>
+
+  <!-- Compact JSONL data lines (right side) -->
+  <g opacity="0.15">
+    <rect x="960" y="240" width="200" height="4" rx="2" fill="#f72585"/>
+    <rect x="980" y="256" width="160" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="950" y="272" width="180" height="4" rx="2" fill="#f72585"/>
+    <rect x="970" y="380" width="190" height="4" rx="2" fill="#4cc9f0"/>
+    <rect x="955" y="396" width="170" height="4" rx="2" fill="#f72585"/>
+    <rect x="985" y="412" width="150" height="4" rx="2" fill="#4cc9f0"/>
+  </g>
+
+  <!-- Bottom badges -->
+  <g transform="translate(640, 460)" text-anchor="middle">
+    <text font-family="ui-monospace, 'SF Mono', monospace" font-size="14" fill="#7a6eb0">Python 3.10+  ·  MIT  ·  Zero dependencies  ·  97% coverage</text>
+  </g>
+</svg>

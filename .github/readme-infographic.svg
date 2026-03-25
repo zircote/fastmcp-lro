@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fafafe"/>
+      <stop offset="100%" style="stop-color:#f0f0fa"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4cc9f0"/>
+      <stop offset="50%" style="stop-color:#2d00f7"/>
+      <stop offset="100%" style="stop-color:#f72585"/>
+    </linearGradient>
+    <linearGradient id="card1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#eff6ff"/>
+      <stop offset="100%" style="stop-color:#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0f0ff"/>
+      <stop offset="100%" style="stop-color:#ede9fe"/>
+    </linearGradient>
+    <linearGradient id="card3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fff0f6"/>
+      <stop offset="100%" style="stop-color:#fce7f3"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="400" rx="12" fill="url(#bg)" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- Title with accent bar -->
+  <text x="400" y="40" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#1a0a3e">How fastmcp-lro Works</text>
+  <rect x="320" y="48" width="160" height="2" rx="1" fill="url(#accent)" opacity="0.5"/>
+
+  <!-- Step 1: Tool returns large data -->
+  <g transform="translate(60, 72)">
+    <rect x="0" y="0" width="160" height="110" rx="8" fill="url(#card1)" stroke="#bae6fd" stroke-width="1"/>
+    <circle cx="80" cy="34" r="16" fill="#4cc9f0" opacity="0.2"/>
+    <text x="80" y="39" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#2d00f7">1</text>
+    <text x="80" y="66" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a0a3e">Tool Returns</text>
+    <text x="80" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#3a1d8e">Large response dict</text>
+    <text x="80" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#7a6eb0">size > threshold</text>
+  </g>
+
+  <!-- Arrow 1-2 -->
+  <path d="M 230 127 L 280 127" stroke="url(#accent)" stroke-width="2" fill="none" opacity="0.4"/>
+  <path d="M 275 121 L 285 127 L 275 133" stroke="#2d00f7" stroke-width="2" fill="none" opacity="0.4"/>
+
+  <!-- Step 2: Offload to JSONL -->
+  <g transform="translate(295, 72)">
+    <rect x="0" y="0" width="160" height="110" rx="8" fill="url(#card2)" stroke="#c4b5fd" stroke-width="1"/>
+    <circle cx="80" cy="34" r="16" fill="#2d00f7" opacity="0.15"/>
+    <text x="80" y="39" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#2d00f7">2</text>
+    <text x="80" y="66" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a0a3e">Offload to JSONL</text>
+    <text x="80" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#3a1d8e">Header + data lines</text>
+    <text x="80" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#7a6eb0">tail -n +2 | jq</text>
+  </g>
+
+  <!-- Arrow 2-3 -->
+  <path d="M 465 127 L 515 127" stroke="url(#accent)" stroke-width="2" fill="none" opacity="0.4"/>
+  <path d="M 510 121 L 520 127 L 510 133" stroke="#f72585" stroke-width="2" fill="none" opacity="0.4"/>
+
+  <!-- Step 3: Return descriptor -->
+  <g transform="translate(530, 72)">
+    <rect x="0" y="0" width="160" height="110" rx="8" fill="url(#card3)" stroke="#fbcfe8" stroke-width="1"/>
+    <circle cx="80" cy="34" r="16" fill="#f72585" opacity="0.15"/>
+    <text x="80" y="39" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#f72585">3</text>
+    <text x="80" y="66" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a0a3e">Return Descriptor</text>
+    <text x="80" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#3a1d8e">files, schemas, recipes</text>
+    <text x="80" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#7a6eb0">offloaded: true</text>
+  </g>
+
+  <!-- Features row -->
+  <g transform="translate(60, 216)">
+    <g>
+      <rect x="0" y="0" width="155" height="66" rx="6" fill="white" stroke="#bae6fd" stroke-width="1"/>
+      <text x="78" y="20" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="#4cc9f0">@lro_offload</text>
+      <text x="78" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Decorator for</text>
+      <text x="78" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">FastMCP tools</text>
+    </g>
+
+    <g transform="translate(175, 0)">
+      <rect x="0" y="0" width="155" height="66" rx="6" fill="white" stroke="#c4b5fd" stroke-width="1"/>
+      <text x="78" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#2d00f7">Security</text>
+      <text x="78" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Path sanitization</text>
+      <text x="78" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Symlink protection</text>
+    </g>
+
+    <g transform="translate(350, 0)">
+      <rect x="0" y="0" width="155" height="66" rx="6" fill="white" stroke="#fbcfe8" stroke-width="1"/>
+      <text x="78" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#f72585">Error Recovery</text>
+      <text x="78" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Fallback to inline</text>
+      <text x="78" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Partial file cleanup</text>
+    </g>
+
+    <g transform="translate(525, 0)">
+      <rect x="0" y="0" width="155" height="66" rx="6" fill="white" stroke="#bae6fd" stroke-width="1"/>
+      <text x="78" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#4cc9f0">TTL Cleanup</text>
+      <text x="78" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Automatic expiry</text>
+      <text x="78" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#3a1d8e">Configurable TTL</text>
+    </g>
+  </g>
+
+  <!-- Stats bar -->
+  <g transform="translate(60, 310)">
+    <rect x="0" y="0" width="680" height="48" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+    <text x="85" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#2d00f7">101</text>
+    <text x="85" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#7a6eb0">tests</text>
+    <line x1="170" y1="8" x2="170" y2="40" stroke="#e5e7eb" stroke-width="1"/>
+    <text x="255" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#2d00f7">97%</text>
+    <text x="255" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#7a6eb0">coverage</text>
+    <line x1="340" y1="8" x2="340" y2="40" stroke="#e5e7eb" stroke-width="1"/>
+    <text x="425" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#f72585">0</text>
+    <text x="425" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#7a6eb0">dependencies</text>
+    <line x1="510" y1="8" x2="510" y2="40" stroke="#e5e7eb" stroke-width="1"/>
+    <text x="595" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#4cc9f0">3.10+</text>
+    <text x="595" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#7a6eb0">Python</text>
+  </g>
+
+  <!-- Subtle wave at bottom -->
+  <path d="M 0 388 Q 200 375 400 392 Q 600 405 800 385" stroke="url(#accent)" stroke-width="1.5" fill="none" opacity="0.15"/>
+</svg>
