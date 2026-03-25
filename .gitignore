@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Cogitations (local-only quality assessment)
+.cogitations/
+
+# Atlatl ontology (local-only)
+.atlatl/
+
+# IDE
+.idea/
+.vscode/
+*.swp
